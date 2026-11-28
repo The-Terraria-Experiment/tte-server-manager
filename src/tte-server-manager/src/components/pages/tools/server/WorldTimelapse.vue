@@ -17,12 +17,13 @@
 				<!-- Always shown, and first: the one thing about this feature that loses data if missed. -->
 				<div class="bg-gray-2 p-4 rounded-lg border border-yellow-2 mb-4">
 					<p class="font-main font-bold text-yellow-2">
-						Frames are deleted {{ retentionDays }} days after they're uploaded.
+						Warning: frames are deleted {{ retentionDays }} days after they're captured.
+						Be sure to download them before then.
 					</p>
-					<p class="font-main font-semibold text-gray-7 mt-1 max-w-3xl">
+					<!-- <p class="font-main font-semibold text-gray-7 mt-1 max-w-3xl">
 						Nothing here keeps them longer. For a timelapse that runs past a week, download the frames at
 						least once a week; running the same download command again only fetches frames you don't have yet.
-					</p>
+					</p> -->
 				</div>
 
 				<div v-if="!loaded">
@@ -93,9 +94,9 @@
 							</div>
 						</div>
 						<p class="font-main font-semibold text-gray-7 mt-4 max-w-3xl">
-							Each frame is a full copy of the world file, saved by TShock's own backup system. A save can
-							cause a brief hitch for players, so very short intervals cost the most. Frames are uploaded
-							every couple of minutes; identical frames, taken while nobody is online, are skipped.
+							Note that each frame is a full world copy (copied from standard TShock backup files).
+							Each capture can cause a brief hitch, so be aware when setting short intervals. Captures
+							are uploaded every few minutes. No captures are taken when nobody is online.
 						</p>
 					</div>
 
