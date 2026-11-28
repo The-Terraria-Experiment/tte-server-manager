@@ -20,7 +20,7 @@
 # (tshock, the default, or tmodloader) and recorded on the inst# row.
 #
 # Steps run in order; use --only/--skip to re-run a subset:
-#   tshock:     awscli dotnet layout norestart ssm tshock metrics account config register summary
+#   tshock:     awscli dotnet layout norestart ssm tshock metrics timelapse account config register summary
 #   tmodloader: awscli layout norestart ssm tmodloader tmlmods metrics credential eventlogger tmlconfig register summary
 # (preflight always runs -- later steps depend on what it resolves.)
 #
@@ -126,7 +126,7 @@ REST_PERMS=(
 # no TShock user table; TteControl reads the credential file step_credential writes).
 case "$SERVER_TYPE" in
 	tmodloader) STEPS=(awscli layout norestart ssm tmodloader tmlmods metrics credential eventlogger tmlconfig register summary) ;;
-	*)          STEPS=(awscli dotnet layout norestart ssm tshock metrics account config register summary) ;;
+	*)          STEPS=(awscli dotnet layout norestart ssm tshock metrics timelapse account config register summary) ;;
 esac
 
 # --- plumbing -----------------------------------------------------------------
@@ -223,7 +223,7 @@ step_preflight() {
 		[ -n "$TSHOCK_BUCKET" ] || die "TTE_TSHOCK_BUCKET must be set (bucket holding the TShock zip)"
 	fi
 	[ -n "$LOGS_BUCKET" ]   || die "TTE_LOGS_BUCKET must be set (logs bucket, for metrics + console logs)"
-	[ -n "$REST_PASSWORD" ] || die "TTE_REST_PASSWORD must be set, and must match TSHOCK_PASSWORD in the Secrets Manager secret"
+	[ -n "$REST_PASSWORD" ] || die "TTE_REST_PASSWORD must be set, and must match TSHOCK_PASSWORD in the secret named by TSHOCK_SECRET_NAME"
 	if [ "$SERVER_TYPE" = tmodloader ] && [ "$REST_PORT" != 3891 ]; then
 		warn "TTE_REST_PORT=$REST_PORT only applies to TShock; TteControl's port comes from its own ModConfig (default 3891) and must match the lambdas' TSHOCK_API_PORT"
 	fi
@@ -795,6 +795,38 @@ step_metrics() {
 	ok "metrics installed"
 }
 
+# TShock only: frames are TShock's own world backups (BackupManager), which
+# tModLoader doesn't have.
+step_timelapse() {
+	log "timelapse uploader"
+
+	local installer="$HERE/../timelapse/install.sh"
+	[ -f "$installer" ] || die "timelapse installer not found at $installer -- stage the whole instance-scripts/ directory, not just setup/"
+
+	# A rebuild keeps timelapse on if the web UI had switched it on. The capture
+	# interval needs nothing here: it lives in config.json, which the config step
+	# brings down from S3.
+	local key enabled=""
+	if [ -n "$INSTANCE_TABLE" ]; then
+		key=$(printf '{"uid":{"S":"inst#%s"}}' "$INSTANCE_ID")
+		enabled=$(aws dynamodb get-item --table-name "$INSTANCE_TABLE" --key "$key" \
+			--query "Item.timelapseConfig.M.enabled.BOOL" --output text 2>/dev/null || true)
+		# --output text renders a BOOL as True/False.
+		enabled=$(tr '[:upper:]' '[:lower:]' <<< "$enabled")
+		case "$enabled" in true|false) ;; *) enabled="" ;; esac
+	fi
+
+	local -a envs=(TTE_TIMELAPSE_BUCKET="$LOGS_BUCKET" TTE_TIMELAPSE_BACKUP_DIR="$ROOT/tshock/backups")
+	if [ -n "$enabled" ]; then
+		envs+=(TTE_TIMELAPSE_ENABLED="$enabled")
+		ok "reusing saved timelapse setting from inst#${INSTANCE_ID} (enabled=$enabled)"
+	fi
+
+	env "${envs[@]}" bash "$installer"
+
+	ok "timelapse uploader installed"
+}
+
 step_account() {
 	log "tshock rest account"
 
@@ -914,7 +946,7 @@ step_config() {
 
 	# REST is off by default and the lambda has no other way in. Token endpoint
 	# auth is what makes /v2/token/create accept the user/password pair the
-	# lambda pulls from Secrets Manager.
+	# lambda pulls from the secret named by TSHOCK_SECRET_NAME.
 	local patched
 	patched=$(jq \
 		--argjson port "$REST_PORT" \
@@ -1120,6 +1152,10 @@ step_summary() {
 		echo "  tshock      $(ls "$ROOT/tshock/TShock.Server" >/dev/null 2>&1 && echo present || echo MISSING)"
 		echo "  dotnet      $(dotnet --list-runtimes 2>/dev/null | grep -c "Microsoft.NETCore.App ${DOTNET_MAJOR}\.") runtime(s)"
 		echo "  rest        ${REST_USER}@:${REST_PORT}"
+		# `|| true`, not `|| echo`: is-enabled prints "disabled" AND exits 1.
+		local tl_state
+		tl_state=$(systemctl is-enabled tte-timelapse-upload.timer 2>/dev/null || true)
+		echo "  timelapse   ${tl_state:-not installed} (switched on per instance from the Server page)"
 	fi
 	echo "  metrics     $(systemctl is-active tte-metrics-collect.timer 2>/dev/null || echo inactive)"
 	echo "  ssm         $(systemctl is-active snap.amazon-ssm-agent.amazon-ssm-agent.service 2>/dev/null || systemctl is-active amazon-ssm-agent 2>/dev/null || echo inactive)"
@@ -1127,7 +1163,7 @@ step_summary() {
 	echo
 	echo "  Still to do BY HAND:"
 	echo
-	echo "    1) confirm TSHOCK_PASSWORD in Secrets Manager matches what was set here"
+	echo "    1) confirm TSHOCK_PASSWORD in the TSHOCK_SECRET_NAME secret matches what was set here"
 	echo
 	echo "    2) register $INSTANCE_ID in the web UI:"
 	echo

@@ -18,6 +18,26 @@ import { tmlBoxPath } from "./TModLoaderLaunch.js";
  * already has untouched. Assumes the instance is already running with SSM ready.
  */
 export const applyServerPasswordToConfig = async (instanceID: string, password: string): Promise<void> => {
+	await patchTShockSettings(instanceID, { ServerPassword: password });
+};
+
+/**
+ * Sets top-level keys under `Settings` in an instance's TShock `config.json`, keeping every other
+ * setting, then syncs the file to the box and waits for it to land. Returns what those keys held
+ * before, so a caller that is changing something temporarily can put it back.
+ *
+ * S3 is the source of truth, as for {@link applyServerPasswordToConfig}. Writing only the box would
+ * be undone by the next sync from S3. The file is only *read* by TShock at startup and on
+ * `/v3/server/reload`; this does not reload, so a running server keeps its old values until one.
+ *
+ * `poll` defaults to SSM's own budget (30s). A caller answering an API Gateway request must pass a
+ * smaller one; see the "29s integration timeout" note in CLAUDE.md.
+ */
+export const patchTShockSettings = async (
+	instanceID: string,
+	patch: Record<string, unknown>,
+	poll?: { intervalMs: number, maxPolls: number },
+): Promise<Record<string, unknown>> => {
 	const bucket = process.env.S3_CONFIG_BUCKET_NAME;
 	const baseLocalPath = process.env.TSHOCK_WD;
 	Assert.IsTruthyString(bucket, "S3 bucket config missing (S3_CONFIG_BUCKET_NAME not set)");
@@ -31,7 +51,7 @@ export const applyServerPasswordToConfig = async (instanceID: string, password: 
 		raw = await S3.GetObject(bucket!, process.env.S3_DEFAULT_CONFIG);
 	}
 	if (!raw) {
-		throw new Error("No TShock config file found to apply the server password to");
+		throw new Error("No TShock config file found to apply settings to");
 	}
 
 	let config: Record<string, any>;
@@ -42,10 +62,12 @@ export const applyServerPasswordToConfig = async (instanceID: string, password: 
 	}
 
 	// TShock 4.4+ nests settings under "Settings"; fall back to a flat shape defensively.
-	if (config.Settings && typeof config.Settings === "object") {
-		config.Settings.ServerPassword = password;
-	} else {
-		config.ServerPassword = password;
+	const settings: Record<string, unknown> = config.Settings && typeof config.Settings === "object" ? config.Settings : config;
+
+	const previous: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(patch)) {
+		previous[key] = settings[key];
+		settings[key] = value;
 	}
 
 	await S3.PutJsonObject(bucket!, s3Key, config, 2);
@@ -61,7 +83,13 @@ export const applyServerPasswordToConfig = async (instanceID: string, password: 
 	});
 
 	const SSM = new SsmDao();
-	await SSM.PollForCommandCompletion(commandId, instanceID);
+	if (poll) {
+		await SSM.PollForCommandCompletion(commandId, instanceID, poll.intervalMs, poll.maxPolls);
+	} else {
+		await SSM.PollForCommandCompletion(commandId, instanceID);
+	}
+
+	return previous;
 };
 
 /**
