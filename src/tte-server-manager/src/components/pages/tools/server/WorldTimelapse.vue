@@ -149,8 +149,10 @@
 								:disabled="Boolean(generating)"
 								@input="generateDownload(world)"
 							>
-								<span v-if="generating === world.world">SIGNING {{ generatedCount }}/{{ world.frameCount }}…</span>
-								<span v-else>DOWNLOAD LIST</span>
+								<div class="px-4 py-2">
+									<span v-if="generating === world.world">SIGNING {{ generatedCount }}/{{ world.frameCount }}…</span>
+									<span v-else>DOWNLOAD LIST</span>
+								</div>
 							</FlexButton>
 						</div>
 					</div>
