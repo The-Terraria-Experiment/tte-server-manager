@@ -1,0 +1,30 @@
+[Unit]
+Description=Upload remaining timelapse frames on shutdown
+After=network-online.target
+Wants=network-online.target
+# Auto-shutoff stops these instances routinely, so this is the normal path for
+# the last frames of a session. It has to run before the network goes down.
+DefaultDependencies=no
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=ubuntu
+Group=ubuntu
+EnvironmentFile=/etc/tte-timelapse.env
+ExecStart=/bin/true
+ExecStop=/usr/local/bin/tte-timelapse-upload --flush
+# Bounded so a slow upload can't hold the stop forever. Frames it doesn't reach
+# stay on disk and go up on the next boot. Nothing in the lambda waits on this:
+# the shutdown job issues StopInstance and returns.
+TimeoutStopSec=90
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/tte-timelapse
+
+[Install]
+WantedBy=multi-user.target
