@@ -83,6 +83,9 @@
 		<InventorySnapshots
 			v-if="selectedInstance"
 		/>
+		<WorldTimelapse
+			v-if="selectedInstance && hasTimelapse"
+		/>
 		<BrowseLogs />
 		<TShockConsoleLogs />
 		<ServerConfig
@@ -116,6 +119,7 @@ import RunTshockCommand from './tools/server/RunTshockCommand.vue';
 import ItemRules from './tools/server/ItemRules.vue';
 import InventorySnapshots from './tools/server/InventorySnapshots.vue';
 import ModList from './tools/server/ModList.vue';
+import WorldTimelapse from './tools/server/WorldTimelapse.vue';
 
 // Stable across remounts, so a re-registered handler replaces its predecessor instead of stacking.
 const STATUS_HANDLER_ID = "server-page-fetch-status";
@@ -138,6 +142,7 @@ export default {
 		ItemRules,
 		InventorySnapshots,
 		ModList,
+		WorldTimelapse,
 	},
 	props: {
 		
@@ -193,6 +198,9 @@ export default {
 		},
 		hasModList() {
 			return this.serverStore.selectedServerFlavor.capabilities.has("mods");
+		},
+		hasTimelapse() {
+			return this.serverStore.selectedServerFlavor.capabilities.has("timelapse");
 		}
 	},
 	methods: {

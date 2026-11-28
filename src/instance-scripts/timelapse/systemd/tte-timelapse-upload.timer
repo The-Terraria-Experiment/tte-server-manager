@@ -1,0 +1,14 @@
+[Unit]
+Description=Upload new timelapse frames every 2 minutes
+
+[Timer]
+# Fixed rather than tunable: how often frames are *taken* is TShock's
+# BackupInterval (2-60 min, set from the web UI). This only needs to run more
+# often than the shortest of those, and well inside BackupKeepFor, after which
+# TShock deletes the local file.
+OnBootSec=180
+OnUnitActiveSec=120
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

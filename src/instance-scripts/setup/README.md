@@ -39,6 +39,7 @@ touch, so it's left as a placeholder:
       "Resource": "arn:aws:s3:::<filestore-bucket>/*" },
     { "Effect": "Allow", "Action": ["s3:PutObject"],
       "Resource": ["arn:aws:s3:::ttesm-logs/metrics/*",
+                   "arn:aws:s3:::ttesm-logs/timelapse/*",
                    "arn:aws:s3:::ttesm-logs/tshock-console/*"] },
     { "Effect": "Allow", "Action": ["s3:ListBucket"],
       "Resource": ["arn:aws:s3:::<filestore-bucket>", "arn:aws:s3:::ttesm-server-configs",
@@ -52,7 +53,9 @@ touch, so it's left as a placeholder:
 `s3:ListBucket` on the **logs** bucket is listed above for the TShock console
 log sync, not for metrics. The metrics uploader signs its own SigV4 `PUT`s and
 tracks what it has already sent in a local stamp file, so it never lists the
-destination and needs nothing beyond `s3:PutObject` on `metrics/*`.
+destination and needs nothing beyond `s3:PutObject` on `metrics/*`. The
+timelapse uploader works the same way and needs only `s3:PutObject` on
+`timelapse/*`.
 
 > If you are looking at an older revision of this file, it claimed the metrics
 > uploader required `s3:ListBucket` because it used `aws s3 sync`. That was true
@@ -270,7 +273,14 @@ thing you need to pass is `TTE_REST_PASSWORD`. Override the rest only if this
 instance is genuinely different (e.g. pointing at a test bucket).
 
 Copy the whole `instance-scripts/` directory, not just `setup/` — the metrics
-step invokes `../metrics/install.sh`.
+step invokes `../metrics/install.sh`, and the `timelapse` step (TShock only)
+invokes `../timelapse/install.sh`, which needs `../lib/`.
+
+The `timelapse` step installs the world timelapse uploader switched **off**;
+it's turned on per server from the Server page. On a rebuild it reads
+`timelapseConfig.enabled` from the `inst#<id>` row and keeps it on if it was.
+An instance provisioned before this step existed can get it with
+`--only timelapse`.
 
 If the instance's `inst#<id>` row already carries a `metricsConfig` (i.e. you're
 rebuilding a box whose collector was configured from the web UI), the `metrics`
@@ -446,6 +456,7 @@ three (`register`'s guard only skips if the *new* instance's row already has
 tte-metrics-ctl status
 sudo tte-metrics-ctl upload --selftest   # proves SigV4 signing + S3 IAM
 systemctl list-timers 'tte-metrics-*'
+tte-timelapse-ctl status                 # TShock only; "enabled":false until switched on
 sqlite3 /home/ubuntu/terraria/tshock/tshock.sqlite "SELECT Username, Usergroup FROM Users;"
 jq '.Settings | {RestApiEnabled, RestApiPort, EnableTokenEndpointAuthentication}' \
   /home/ubuntu/terraria/tshock/config.json

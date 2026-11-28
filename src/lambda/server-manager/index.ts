@@ -28,6 +28,10 @@ import { readConfig } from "./actions/readConfig.js";
 import { writeConfig } from "./actions/writeConfig.js";
 import { reloadConfig } from "./actions/reloadConfig.js";
 import { readMods, writeMods } from "./actions/mods.js";
+import { readTimelapseConfig } from "./actions/readTimelapseConfig.js";
+import { writeTimelapseConfig } from "./actions/writeTimelapseConfig.js";
+import { listTimelapseWorlds } from "./actions/listTimelapseWorlds.js";
+import { getTimelapseDownload } from "./actions/getTimelapseDownload.js";
 import { dropCache } from "./actions/dropCache.js";
 import { runCommand } from "./actions/runCommand.js";
 import { getItemRules } from "./actions/getItemRules.js";
@@ -86,6 +90,24 @@ const endpoints: EndpointList = {
 	"POST /server/{id}/mods": {
 		action: writeMods,
 		permRequired: PERMISSIONS.server.mods.write,
+	},
+	// World timelapse. TShock only for the config pair (409 NOT_SUPPORTED_FOR_SERVER_TYPE elsewhere);
+	// the two reads are plain S3 listings and work for any instance.
+	"GET /server/{id}/timelapse/config": {
+		action: readTimelapseConfig,
+		permRequired: PERMISSIONS.server.timelapse.read,
+	},
+	"PUT /server/{id}/timelapse/config": {
+		action: writeTimelapseConfig,
+		permRequired: PERMISSIONS.server.timelapse.write,
+	},
+	"GET /server/{id}/timelapse/worlds": {
+		action: listTimelapseWorlds,
+		permRequired: PERMISSIONS.server.timelapse.read,
+	},
+	"GET /server/{id}/timelapse/download": {
+		action: getTimelapseDownload,
+		permRequired: PERMISSIONS.server.timelapse.read,
 	},
 	"POST /server/{id}/tshock/command": {
 		action: runCommand,

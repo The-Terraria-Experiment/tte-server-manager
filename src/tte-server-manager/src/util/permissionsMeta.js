@@ -20,6 +20,10 @@ export const PermissionsMeta = {
 			read: {value: "server.mods.read", description: pfx + "view the mods installed on a tModLoader server"},
 			write: {value: "server.mods.write", description: pfx + "enable or disable mods on a tModLoader server (takes effect on the next launch)"},
 		},
+		timelapse: {
+			read: {value: "server.timelapse.read", description: pfx + "see a TShock server's world timelapse frames and download them"},
+			write: {value: "server.timelapse.write", description: pfx + "turn world timelapse capture on or off and set how often frames are taken"},
+		},
 		status: {
 			read: {value: "server.status.read", description: pfx + "view the online status of any running Terraria server"},
 			stop: {value: "server.status.stop", description: pfx + "stop any running Terraria server"},
