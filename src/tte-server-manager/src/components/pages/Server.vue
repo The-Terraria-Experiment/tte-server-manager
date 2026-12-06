@@ -205,13 +205,9 @@ export default {
 
 			try {
 				const instances = await this.serverStore.fetchInstanceList();
-				if (!this.selectedInstance) {
-					instances.forEach(i => {
-						if (this.$checkResourceAccess(`server::${i.id}`)) {
-							this.selectedInstance = i.id;
-						}
-					});
-				}
+				this.serverStore.restoreSelectedInstance(
+					instances.map(i => i.id).filter(iid => this.$checkResourceAccess(`server::${iid}`))
+				);
 			} catch (e) {
 				this.$alert.error("Error fetching instance list");
 				console.error(e);

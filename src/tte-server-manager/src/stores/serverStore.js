@@ -258,6 +258,26 @@ export const useServerStore = defineStore("serverstore", {
 			window.localStorage.setItem(DEFAULT_INSTANCE_LS_KEY, instanceId);
 		},
 		/**
+		 * Fills an empty selection on page load: the remembered instance if the caller may use it on
+		 * this page, otherwise the first one they may.
+		 *
+		 * Deliberately does *not* write localStorage. Only an explicit pick (`selectInstance`) is a
+		 * choice worth remembering - persisting the fallback would let a page whose access filter
+		 * excludes the saved instance (Server checks `server::`, Instance checks `instance::`)
+		 * silently overwrite it.
+		 *
+		 * @param {string[]} availableIds instance IDs the current page may show, in list order
+		 */
+		restoreSelectedInstance(availableIds) {
+			if (this.selected.instance) return;
+			const saved = window.localStorage.getItem(DEFAULT_INSTANCE_LS_KEY);
+			if (saved && availableIds.includes(saved)) {
+				this.selected.instance = saved;
+			} else if (availableIds.length > 0) {
+				this.selected.instance = availableIds[0];
+			}
+		},
+		/**
 		 * The whole fleet in one read, for the Overview page.
 		 *
 		 * Every running instance in the response cost a TShock round trip to the game server, so this
