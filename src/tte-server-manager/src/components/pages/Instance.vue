@@ -86,7 +86,7 @@
 </template>
 
 <script>
-import { BTN_VARIANT, DEFAULT_INSTANCE_LS_KEY, EC2_STATE_LABELS } from '../../util/constants';
+import { BTN_VARIANT, EC2_STATE_LABELS } from '../../util/constants';
 import Dropdown from '../common/Dropdown.vue';
 import { PERMISSIONS } from '../../util/permissionValues';
 import RefreshButton from '../common/RefreshButton.vue';
@@ -186,17 +186,9 @@ export default {
 
 			try {
 				const instances = await this.serverStore.fetchInstanceList();
-				if (!this.selectedInstance) {
-					const availableInstances = instances.map(i => i.id).filter(iid => this.$checkResourceAccess(`instance::${iid}`));
-					const userDefaultInstance = window.localStorage.getItem(DEFAULT_INSTANCE_LS_KEY);
-					if (userDefaultInstance && availableInstances.includes(userDefaultInstance)) {
-						this.selectedInstance = userDefaultInstance;
-					} else if (availableInstances.length > 0) {
-						this.selectedInstance = availableInstances[0];
-					} else {
-						console.log("No instances available");
-					}
-				}
+				this.serverStore.restoreSelectedInstance(
+					instances.map(i => i.id).filter(iid => this.$checkResourceAccess(`instance::${iid}`))
+				);
 			} catch (e) {
 				this.$alert.error("Error fetching instance list");
 				console.error(e);
