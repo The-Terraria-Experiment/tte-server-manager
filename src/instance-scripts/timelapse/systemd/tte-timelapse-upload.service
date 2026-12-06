@@ -1,0 +1,27 @@
+[Unit]
+Description=Upload TShock world backups to S3 as timelapse frames
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Nothing here needs root: the uploader reads TShock's backups and signs its own
+# requests with the instance role's credentials from IMDS.
+User=ubuntu
+Group=ubuntu
+EnvironmentFile=/etc/tte-timelapse.env
+ExecStart=/usr/local/bin/tte-timelapse-upload
+
+# A frame is a whole world file, several MB, so a run is mostly hashing and
+# network. Taken on cycles TShock isn't using, since some of the fleet is
+# single-core.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+# read-only rather than yes: TShock's backups live under /home/ubuntu.
+ProtectHome=read-only
+ReadWritePaths=/var/lib/tte-timelapse

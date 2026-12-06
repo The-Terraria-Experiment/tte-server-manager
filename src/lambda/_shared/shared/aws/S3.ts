@@ -35,6 +35,8 @@ export interface S3ListPageOptions {
 	delimiter?: string;
 	continuationToken?: string;
 	maxKeys?: number;
+	/** List only keys after this one (exclusive). Ignored by S3 when a continuation token is sent. */
+	startAfter?: string;
 }
 
 export interface S3ListPage {
@@ -294,6 +296,7 @@ export class S3Dao {
 			...(options.delimiter ? { Delimiter: options.delimiter } : {}),
 			...(options.continuationToken ? { ContinuationToken: options.continuationToken } : {}),
 			...(options.maxKeys ? { MaxKeys: options.maxKeys } : {}),
+			...(options.startAfter ? { StartAfter: options.startAfter } : {}),
 		});
 
 		await CWLogger.CAction(3, CW_LOG_GENERAL, {

@@ -5,7 +5,12 @@
  * browsers start the download asynchronously, and revoking immediately can race it.
  */
 export function downloadJson(filename, data) {
-	const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+	downloadText(filename, JSON.stringify(data, null, 2), "application/json");
+}
+
+/** Triggers a browser download of `text` as a file. */
+export function downloadText(filename, text, type = "text/plain") {
+	const blob = new Blob([text], { type });
 	const url = URL.createObjectURL(blob);
 
 	const link = document.createElement("a");

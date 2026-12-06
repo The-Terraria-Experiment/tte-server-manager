@@ -19,6 +19,10 @@ export const PERMISSIONS = {
 			read: "server.mods.read",
 			write: "server.mods.write",
 		},
+		timelapse: {
+			read: "server.timelapse.read",
+			write: "server.timelapse.write",
+		},
 		status: {
 			read: "server.status.read",
 			stop: "server.status.stop",

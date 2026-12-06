@@ -16,7 +16,7 @@ const inventoryKey = (instanceId, playerName) => `${instanceId}::${playerName}`;
 const DEFAULT_FLAVOR = Object.freeze({
 	serverType: "tshock",
 	displayName: "TShock",
-	capabilities: new Set(["configReload", "accounts"]),
+	capabilities: new Set(["configReload", "accounts", "timelapse"]),
 });
 
 export const useServerStore = defineStore("serverstore", {

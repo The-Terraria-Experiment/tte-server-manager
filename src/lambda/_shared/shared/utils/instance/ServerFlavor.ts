@@ -33,7 +33,9 @@ export type ServerCapability =
 	/** A mod list that can be viewed and toggled (`/tte/mods`). */
 	| "mods"
 	/** Self-service upgrade of the server itself from its upstream releases (`TModLoaderUpdate.ts`). */
-	| "loaderUpdate";
+	| "loaderUpdate"
+	/** World timelapse frames, which are TShock's own periodic backups (`WorldTimelapse.ts`). */
+	| "timelapse";
 
 export type ServerFlavor = {
 	type: ServerType,
@@ -46,7 +48,7 @@ const FLAVORS: Record<ServerType, ServerFlavor> = {
 	tshock: {
 		type: "tshock",
 		displayName: "TShock",
-		capabilities: new Set<ServerCapability>(["configReload", "accounts"]),
+		capabilities: new Set<ServerCapability>(["configReload", "accounts", "timelapse"]),
 	},
 	tmodloader: {
 		type: "tmodloader",
